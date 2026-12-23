@@ -1,50 +1,40 @@
-import re
-import joblib
-import nltk
-from flask import Flask, render_template, request
-from nltk.corpus import stopwords
-from nltk.stem import WordNetLemmatizer
-from nltk.tokenize import word_tokenize
+"""TagMate: one web page and one API endpoint for product classification."""
+from flask import Flask, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
+
+from classifier import InputError, ProductClassifier
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+classifier = ProductClassifier()
 
-# Load saved model and TF-IDF vectorizer
-model = joblib.load("models/best_model.pkl")
-tfidf = joblib.load("models/tfidf_vectorizer.pkl")
 
-stop_words = set(stopwords.words("english"))
-lemmatizer = WordNetLemmatizer()
+def error(message, status=400):
+    return jsonify({"error": message}), status
 
-contractions = {
-    "don't": "do not", "doesn't": "does not", "didn't": "did not",
-    "can't": "cannot", "won't": "will not", "isn't": "is not",
-    "aren't": "are not", "wasn't": "was not", "weren't": "were not",
-    "it's": "it is", "that's": "that is", "i'm": "i am",
-    "you're": "you are", "they're": "they are", "we're": "we are"
-}
 
-def preprocess_text(text):
-    text = text.lower()
-    for word, expanded in contractions.items():
-        text = re.sub(r"\b" + word + r"\b", expanded, text)
-    text = re.sub(r"[^a-z\s]", " ", text)
-    tokens = word_tokenize(text)
-    tokens = [lemmatizer.lemmatize(t) for t in tokens if t not in stop_words and len(t) > 1]
-    return " ".join(tokens)
-
-@app.route("/", methods=["GET", "POST"])
+@app.get("/")
 def index():
-    prediction = None
-    user_text = ""
+    return render_template("index.html")
 
-    if request.method == "POST":
-        user_text = request.form.get("description", "").strip()
-        if user_text:
-            cleaned = preprocess_text(user_text)
-            features = tfidf.transform([cleaned])
-            prediction = model.predict(features)[0]
 
-    return render_template("index.html", prediction=prediction, user_text=user_text)
+@app.post("/api/predict")
+def predict():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "text" not in data:
+        return error('Send JSON like {"text": "product description"}.')
+    try:
+        return jsonify(classifier.predict(data["text"]))
+    except InputError as exc:
+        return error(str(exc), 422)
+
+
+@app.errorhandler(HTTPException)
+def handle_http_error(exc):
+    if request.path.startswith("/api/"):
+        return error(exc.description, exc.code)
+    return exc
+
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

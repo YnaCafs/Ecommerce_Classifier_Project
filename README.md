@@ -1,71 +1,153 @@
-# E-commerce Text Classifier
+<div align="center">
 
-A machine learning web application that classifies e-commerce product descriptions into four categories (**Household**, **Books**, **Clothing & Accessories**, and **Electronics**) using TF-IDF vectorization and a **Linear SVM (`LinearSVC`)** model served with **Flask**.
+# 🛒 TagMate
 
-## Project Overview
+**Automated product category tagging for e-commerce listings**
 
-This project walks through the end-to-end NLP and machine learning pipeline—from data extraction and cleaning to model comparison, serialization, and web deployment:
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-REST_API-000000?logo=flask)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-Linear_SVM-F7931E?logo=scikitlearn&logoColor=white)
+![Accuracy](https://img.shields.io/badge/test_accuracy-95.05%25-0f766e)
 
-1. **Data Cleaning:** Removed missing values, stripped whitespace, and dropped duplicate entries, reducing the raw dataset from `50,425` rows to `27,781` unique product descriptions.
-2. **Text Preprocessing:** Lowercased text, expanded common contractions, removed non-alphabetic characters, tokenized with NLTK, removed English stopwords, and applied WordNet lemmatization.
-3. **Feature Extraction:** Partitioned the dataset using an 80/20 stratified train-test split and transformed text into 5,000 unigram and bigram features using `TfidfVectorizer`.
-4. **Model Training & Selection:** Evaluated three classifiers—**Multinomial Naive Bayes**, **Logistic Regression**, and **Linear SVM (`LinearSVC`)**—on Accuracy, Precision, Recall, and Weighted F1-score. **Linear SVM** was selected as the best-performing model for high-dimensional sparse TF-IDF data.
-5. **Web Deployment:** Built an interactive Flask web app with clickable keyword chips, category-coded preset examples, a live word counter, and animated predictions.
+Paste a product description and TagMate files it under
+🏠 **Household** · 📚 **Books** · 👕 **Clothing & Accessories** · 🔌 **Electronics**
 
-## Project Structure
+[Screen](#-one-simple-screen) • [Examples](#-example-descriptions) • [Quick start](#-quick-start) • [How it works](#-how-it-works) • [API](#-rest-api) • [Results](#-model-results)
+
+</div>
+
+---
+
+## 🖼 One simple screen
+
+Try an example, tap words or type your own, then press **Classify product**. The matching category tile lights up.
+
+![TagMate home](docs/screenshots/home.png)
+
+<details>
+<summary><b>See a prediction</b></summary>
+
+![Prediction](docs/screenshots/result_electronics.png)
+</details>
+
+<details>
+<summary><b>See input validation</b></summary>
+
+![Validation](docs/screenshots/validation_numbers.png)
+</details>
+
+## 🧪 Example descriptions
+
+The example buttons use real records from the cleaned dataset, taken from the test split the model did not train on.
+
+| Category | Description |
+|---|---|
+| 🏠 Household | Premier Stainless Steel Milk Boiler (1.5 Litre) Premier stainless steel cookware. Milk boiler. Capacity 1.5 litre. Rust proof. |
+| 📚 Books | GATE 2019: Computer Science and IT Engineering - Previous Solved Papers |
+| 👕 Clothing & Accessories | Seven Rocks Cotton Men's Hoodie Sweatshirt Jacket Black-Mustard |
+| 🔌 Electronics | Tenda AC10 1200Mbps Wireless Smart Dual-Band Gigabit WiFi Router (Black) |
+
+## 🚀 Quick start
+
+```bash
+git clone https://github.com/YnaCafs/Ecommerce_Classifier_Project.git
+cd Ecommerce_Classifier_Project
+python -m venv .venv
+```
+
+<details open>
+<summary><b>Windows (PowerShell)</b></summary>
+
+```powershell
+.venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+</details>
+
+<details>
+<summary><b>macOS / Linux</b></summary>
+
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+</details>
+
+Open **http://127.0.0.1:5000**. NLTK data downloads automatically on the first run (internet needed once).
+
+**Try it:** click an example above the input box, then press *Classify product*.
+
+**Retrain:** open `notebook/IT4R10-Pajo-MLModel.ipynb` and choose *Restart & Run All*.
+
+## ⚙ How it works
+
+```mermaid
+flowchart LR
+    A[User interface] -->|text| B[Flask REST API]
+    B --> C[Preprocessing]
+    C --> D[TF-IDF<br/>5,000 features]
+    D --> E[Linear SVM]
+    E --> F[Category]
+    F --> A
+```
+
+1. **Clean:** 50,425 rows → 27,366 unique, unambiguous descriptions
+2. **Normalize:** lowercase, expand contractions, remove non-letters, tokenize, remove stopwords, lemmatize
+3. **Vectorize:** TF-IDF unigrams and bigrams, fitted on training data only
+4. **Train:** 80/20 stratified split, three models, 5-fold cross-validation
+5. **Serve:** the notebook and the app import the same `preprocessing.py`
+
+## 🔌 REST API
+
+```bash
+curl -X POST http://127.0.0.1:5000/api/predict \
+     -H "Content-Type: application/json" \
+     -d '{"text": "Wireless bluetooth headphones"}'
+```
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/predict` | Classify one description (up to 5,000 characters) |
+
+Response: `{"category": "Electronics", "needs_review": false}`
+
+## 📈 Model results
+
+Test set of 5,474 products, weighted averages:
+
+| Model | Accuracy | Precision | Recall | F1 | CV F1 |
+|---|---|---|---|---|---|
+| **Linear SVM** ✅ | **95.05%** | **95.06%** | **95.05%** | **95.04%** | **94.94%** |
+| Logistic Regression | 94.67% | 94.69% | 94.67% | 94.66% | 94.61% |
+| Multinomial Naive Bayes | 92.82% | 92.89% | 92.82% | 92.81% | 93.01% |
+
+## 🗂 Project structure
 
 ```text
-IT414-Ecommerce-Classifier-Pajo/
-├── app.py                                   # Flask backend and inference pipeline
-├── requirements.txt                         # Python dependencies
-├── README.md                                # Project documentation
-├── data/
-│   ├── IT4R10-Pajo-EcommerceTextClassification.csv
-│   └── IT4R10-Pajo-ProcessedDataset.csv
-├── models/
-│   ├── best_model.pkl                       # Saved LinearSVC model
-│   └── tfidf_vectorizer.pkl                 # Saved TfidfVectorizer
-├── notebooks/
-│   └── ...                                  # Exploration, preprocessing, and training notebook
-├── static/
-│   └── style.css                            # Styling, category themes, and animations
-└── templates/
-    └── index.html                           # Interactive frontend interface
+├── app.py                 # Web page and prediction API
+├── classifier.py          # Model loading, prediction, validation
+├── preprocessing.py       # Text normalization (shared with notebook)
+├── requirements.txt
+├── data/                  # Original and processed datasets
+├── models/                # Model, vectorizer, metrics.json
+├── notebook/              # IT4R10-Pajo-MLModel.ipynb
+├── templates/             # The single page
+├── static/                # CSS, JavaScript, figures
+└── docs/                  # Documentation (PDF, DOCX) and screenshots
+```
 
+## ⚠ Limitations
 
-    Tech Stack
-Language: Python 3.13
+- English descriptions from one marketplace, four fixed categories
+- Some items are weak: handbags are rare in the data and can be misfiled
+- Built for local use, not for public deployment
 
-Data & NLP: Pandas, NumPy, NLTK, Scikit-learn, Joblib
+## 📚 Dataset
 
-Visualization: Matplotlib, Seaborn
+Gautam. (2019). *E commerce text dataset* (Version 2) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.3355823 (CC BY 4.0). Also on [Kaggle](https://www.kaggle.com/datasets/saurabhshahane/ecommerce-text-classification).
 
-Web Framework: Flask, HTML5, CSS3, JavaScript
+---
 
-Getting Started
-1. Clone the repository
-Bash
-git clone https://github.com/YnaCafs/Ecommerce_Classifier_Project.git
-cd IT414-Ecommerce-Classifier-Pajo
-2. Create and activate a virtual environment
-PowerShell
-python -m venv .venv
-.venv\Scripts\activate
-3. Install dependencies
-PowerShell
-pip install -r requirements.txt
-4. Download required NLTK data (if running for the first time)
-PowerShell
-python -c "import nltk; nltk.download('punkt_tab'); nltk.download('stopwords'); nltk.download('wordnet')"
-5. Run the Flask web app
-PowerShell
-python app.py
-Open your browser and go to http://127.0.0.1:5000.
-
-Usage
-Try an example: Click one of the four category preset buttons (Household, Books, Clothing & Accessories, Electronics) to load a sample description.
-
-Tap to add words: Click keyword chips (e.g., + wireless, + paperback, + cotton, + kitchen) to quickly build a description.
-
-Type your own: Enter any custom product description into the text box and click Classify Product.
-
+<div align="center">IT414 Final Project · IT4R10 · Pajo</div>
